@@ -1,3 +1,4 @@
+import json
 import os
 import re
 import subprocess
@@ -71,6 +72,24 @@ def test_linters_default_to_the_simulators_timescale() -> None:
     match = re.search(r"^SV_TIMESCALE := (\S+)$", makefile, re.MULTILINE)
     assert match is not None
     assert match.group(1) == TIMESCALE
+
+
+def test_slang_server_has_the_slang_lints_defines_and_timescale() -> None:
+    result = subprocess.run(
+        ["make", "--no-print-directory", "--dry-run", "SLANG=slang", "lint-sv-slang"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    lint = next(line for line in result.stdout.splitlines() if line.startswith("slang "))
+    config = json.loads((REPO_ROOT / ".slang" / "server.json").read_text(encoding="utf-8"))
+
+    def settings(flags: list[str]) -> tuple[list[str], str]:
+        defines = sorted(flag for flag in flags if flag.startswith("+define+"))
+        return defines, flags[flags.index("--timescale") + 1]
+
+    assert settings(config["flags"].split()) == settings(lint.split())
 
 
 def test_project_root_cannot_be_overridden() -> None:
