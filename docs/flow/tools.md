@@ -1,7 +1,8 @@
 # Tools
 
 The external tools that the flow runs, how the simulators and viewers compare,
-and the versions this template was verified with.
+the language servers for editors, and the versions this template was verified
+with.
 
 ## Installation
 
@@ -93,6 +94,38 @@ paid `svverification` license.
 | GTKWave | Verilator | FST | `.gtkw` | Separate window (RTLBrowse) | Somewhat |
 | Questa | Questa | WLF | `.do` | Yes | Yes (double-click a signal) |
 | Verdi | VCS | FSDB | `.rc` | Yes | Yes (from VCS's `simv.daidir`) |
+
+## Editors
+
+Two language servers check the RTL in an editor as you type:
+
+| Server | Provides | Settings |
+| --- | --- | --- |
+| [slang-server](https://hudson-trading.github.io/slang-server/) | slang's diagnostics; go to definition, references, rename, hovers and completion across files | `.slang/server.json` |
+| Verible's `verible-verilog-ls` | Verible's lint and formatting, as `make lint-sv-verible` and `make format-sv-verible` run them | None |
+
+mise installs neither. In VS Code, install the
+[slang](https://marketplace.visualstudio.com/items?itemName=Hudson-River-Trading.vscode-slang)
+and [Verible](https://marketplace.visualstudio.com/items?itemName=CHIPSAlliance.verible)
+extensions; in Neovim, Mason's `slang-server` and `verible` packages, which
+nvim-lspconfig names `slang_server` and `verible`. Verible also answers go to
+definition, references, rename and hovers, but only from the files that are
+open: where the editor lists each server's answers, turn Verible's off so that
+each shows once.
+
+`.slang/server.json`, verified with slang-server 0.3.1, indexes `rtl/`: add any
+other directory of SystemVerilog to its `index`. Its flags define `ABV` and set
+the timescale as `make lint-sv-slang` does, and a flow test keeps them equal, so
+slang-server analyzes `top_abv.sv` inside `top`, which includes it, rather than
+reporting its assertions as errors. It does not load `rtl/sources.vf`, whose
+paths start with `${PROJECT_ROOT}`, which only the Makefile and the flow set:
+slang-server finds each module through its index. Personal settings go in
+`.slang/local/server.json`, which Git ignores.
+
+Open `top.sv` before `top_abv.sv`: opened first, `top_abv.sv` is analyzed
+alone, with its assertions reported as errors until you edit it, because only
+the flags define the `ABV` that guards its `` `include ``
+([slang-server#669](https://github.com/hudson-trading/slang-server/issues/669)).
 
 ## Verified environment
 
