@@ -1,3 +1,4 @@
+import random
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +8,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge, Timer
 
 from flow.runner import active_parameter, build_and_test, config_params
+from tests.seeds import SEEDS
 
 _WIDTH = active_parameter("WIDTH", 8)
 _MAX_COUNT = (1 << _WIDTH) - 1
@@ -103,6 +105,31 @@ async def counter_wraps(dut: Any) -> None:
 
     await tick(dut)
     assert dut.count_o.value.to_unsigned() == 0
+
+
+@cocotb.test()
+@cocotb.parametrize(seed=SEEDS)
+async def random_enable_and_reset(dut: Any, seed: int) -> None:
+    """Verify that the count matches a model of the counter under random inputs.
+
+    Each cycle drives a random enable, and now and then a reset, and checks the
+    count against the model. cocotb generates one test per seed in ``SEEDS``.
+    """
+    rng = random.Random(seed)
+    await start_counter(dut)
+
+    expected_count = 0
+    for _ in range(200):
+        reset = rng.random() < 0.05
+        enable = rng.random() < 0.75
+        dut.rst_ni.value = int(not reset)
+        dut.en_i.value = int(enable)
+        await tick(dut)
+        if reset:
+            expected_count = 0
+        elif enable:
+            expected_count = (expected_count + 1) & _MAX_COUNT
+        assert dut.count_o.value.to_unsigned() == expected_count
 
 
 @pytest.mark.parametrize(("config", "parameters"), config_params(Path(__file__).stem))

@@ -44,6 +44,7 @@ On each rising edge of `clk_i`:
 | `enable_low_holds_count` | the count holds while the enable is low |
 | `enable_low_holds_at_count` | the count holds in the mid, high and max ranges |
 | `counter_wraps` | the count wraps from its maximum to 0 |
+| `random_enable_and_reset` | the count matches a model of the counter in every cycle of a random enable, with random resets, once per seed in `tests/seeds.py` |
 
 With `ABV=1`, `rtl/top_abv.sv` adds:
 
