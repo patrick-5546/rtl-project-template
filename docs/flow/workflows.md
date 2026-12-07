@@ -120,35 +120,35 @@ only the ports and parameters that the bind connects:
 ```systemverilog
 `ifdef ABV
 
-module source_abv #(
+module fifo_abv #(
     parameter int unsigned WIDTH = 8
 ) (
     input logic clk_i,
     input logic rst_ni,
-    input logic ready_i,
-    input logic valid_i,
-    input logic [WIDTH-1:0] data_i
+    input logic rd_ready_i,
+    input logic rd_valid_i,
+    input logic [WIDTH-1:0] rd_data_i
 );
 
   default clocking cb @(posedge clk_i);
   endclocking
   default disable iff (!rst_ni);
 
-  // A stalled beat holds until the sink takes it.
-  stall_holds_beat_a :
-  assert property (valid_i && !ready_i |=> valid_i && $stable(data_i))
-  else $fatal(1, "the beat changed while the sink stalled");
+  // A stalled word holds until the reader takes it.
+  rd_stall_holds_word_a :
+  assert property (rd_valid_i && !rd_ready_i |=> rd_valid_i && $stable(rd_data_i))
+  else $fatal(1, "the word changed while the reader stalled");
 
-  stall_c :
-  cover property (valid_i && !ready_i);
+  rd_stall_c :
+  cover property (rd_valid_i && !rd_ready_i);
 
 endmodule
 
-bind source source_abv #(
+bind fifo fifo_abv #(
     .WIDTH(WIDTH)
-) i_source_abv (
-    .valid_i(valid_o),
-    .data_i (data_o),
+) i_fifo_abv (
+    .rd_valid_i(rd_valid_o),
+    .rd_data_i (rd_data_o),
     .*
 );
 
