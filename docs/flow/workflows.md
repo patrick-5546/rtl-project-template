@@ -43,8 +43,8 @@ and says why. Verilator always rebuilds incrementally.
   design needs in `rtl/sources.vf`, after your own. The flow compiles them, but
   their warnings do not fail `make lint`, and `make format` leaves `rtl/vendor/`
   unchanged.
-- Give each module a specification in `docs/design/<module>.md`, like
-  `docs/design/top.md`, and update it with the RTL.
+- Give each module a specification in `docs/design/<module>.md`, with its
+  parameters, ports, behavior and verification, and update it with the RTL.
 - Name inputs `_i`, outputs `_o` and active-low reset inputs `_ni`. Prefer
   explicit port directions, `logic` signals, and parameterized widths where they
   keep a module reusable.
@@ -62,11 +62,11 @@ and says why. Verilator always rebuilds incrementally.
 A module's tests go in `tests/test_<module>.py`, where `<module>` is the RTL top
 module that the flow builds for them. The file's pytest function
 `test_<module>`, its harness, builds the module and runs the file's cocotb tests
-once per HDL configuration (see `tests/test_top.py`):
+once per HDL configuration. For a module `fifo`, in `tests/test_fifo.py`:
 
 ```python
 @pytest.mark.parametrize(("config", "parameters"), config_params(Path(__file__).stem))
-def test_top(config: str, parameters: dict[str, object]) -> None:
+def test_fifo(config: str, parameters: dict[str, object]) -> None:
     build_and_test(test_module=Path(__file__).stem, config=config, parameters=parameters)
 ```
 
@@ -122,9 +122,9 @@ simulator.
 
 ```python
 HDL_CONFIGS = {
-    "top": {
-        "width4": {"WIDTH": 4},
+    "fifo": {
         "width8": {"WIDTH": 8},
+        "width32": {"WIDTH": 32},
     },
 }
 ```
@@ -240,9 +240,9 @@ with the waveform's values; `NO_RTLBROWSE=1` skips it.
 A DUT without named configurations needs only `default` layouts. A named
 configuration needs its own when it shows other signals, or when its parameters
 change the range of a vector that a GTKWave or Verdi layout names, since those
-viewers leave out a vector whose range differs. So `top`'s `width4` and `width8`
-each have their own GTKWave and Verdi layouts, and share Questa's `default.do`,
-which names `count_o` without a range.
+viewers leave out a vector whose range differs. So configurations that change a
+port's width each need their own GTKWave and Verdi layouts, but can share a
+Questa layout, which names a vector without its range.
 
 ## Build directories
 
