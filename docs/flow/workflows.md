@@ -167,7 +167,10 @@ A checker:
   part of a port, and the rest with `.*`;
 - gives every property the module's clock and reset with `default clocking` and
   `default disable iff`, and overrides the reset with `disable iff (1'b0)` in a
-  property that must hold during reset;
+  property that must hold during reset; a comment between `default disable iff`
+  and the first property keeps Verible's formatter from joining that property's
+  label onto its line
+  ([verible#2665](https://github.com/chipsalliance/verible/issues/2665));
 - covers each implication's antecedent, so that a vacuous pass shows as a
   coverage hole: Verilator, unlike Questa and VCS, records no pass, fail or
   vacuous counts for assertions
