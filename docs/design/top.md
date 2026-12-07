@@ -51,5 +51,5 @@ With `ABV=1`, `rtl/top_abv.sv` adds:
   a high enable increments it, each with a cover of its antecedent;
 - covers of a hold, an increment, and a count at its maximum with the enable
   high;
-- the covergroup `counter_cg`: the count in four ranges (low, mid, high and the
+- the covergroup `cg_counter`: the count in four ranges (low, mid, high and the
   maximum), the enable, the reset, and the enable crossed with the count range.

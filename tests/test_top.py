@@ -78,7 +78,7 @@ async def enable_low_holds_count(dut: Any) -> None:
 async def enable_low_holds_at_count(dut: Any, target_count: int) -> None:
     """Drop enable after reaching a count bin and verify the value holds.
 
-    The targets land in the mid, high, and max bins of ``counter_cg`` for the
+    The targets land in the mid, high, and max bins of ``cg_counter`` for the
     active WIDTH configuration; cocotb generates one test per value.
     """
     await start_counter(dut)

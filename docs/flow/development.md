@@ -38,18 +38,17 @@ another build of its tool (e.g. `make lint-sv VERILATOR=/opt/verilator/bin/veril
   through a symlinked IP directory: each tool's settings leave it out.
 - Verilator, slang and slang-tidy lint the RTL with its default parameters, with
   every DUT as a top level, and again for each named HDL configuration that
-  overrides them, with that configuration's DUT as the top module: a Verilator
-  or slang warning that only one configuration's widths cause still fails
-  `make lint`. Like Verilator and the Questa build, slang and slang-tidy
-  compile all files as one compilation unit, so a declaration outside any
-  module or package in one file is visible in the files after it.
-- slang-tidy warnings do not fail `make lint`, but checks configured as errors
-  do. The named configuration passes use `--quiet` to hide passing checks
-  without hiding findings. With `--quiet`, though, slang-tidy 12.1, which OSS
-  CAD Suite has, exits 0 even when a check configured as an error fails
-  ([slang#2101](https://github.com/MikePopoloski/slang/issues/2101)), so such a
-  failure in only a named configuration does not fail `make lint`; slang 12.2
-  fixes that.
+  overrides them, with that configuration's DUT as the top module: a finding
+  that only one configuration's widths cause still fails `make lint`. Like
+  Verilator and the Questa build, slang and slang-tidy compile all files as one
+  compilation unit, so a declaration outside any module or package in one file
+  is visible in the files after it.
+- `.slang-tidy` makes every slang-tidy check an error, so a finding fails
+  `make lint`, as the other linters' findings do. Its globs also turn on the
+  checks that slang-tidy leaves off by default: covergroup names start with
+  `cg_`, coverpoint names with `cp_`, and cross names with `cross_`. slang-tidy
+  finds the file by searching up from the directory that it runs in, and its
+  12.1 release rejects comments there, so the reasons are here.
 - List the project's own words that typos flags in `[tool.typos]` in
   `pyproject.toml`.
 - zizmor also runs its online audits when `GH_TOKEN` is set.
