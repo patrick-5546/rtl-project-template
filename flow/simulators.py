@@ -197,7 +197,6 @@ class SimulatorProfile:
     name: str = ""
     wave_filename: str = ""
     supports_coverage: bool = False
-    supports_gui: bool = False
     # Some simulators (e.g. Questa's ``vsim``) run cocotb's Python embedded
     # behind their own transcript, so cocotb's ``sys.stdout.isatty()`` color
     # check fails and it strips ANSI -- unlike Verilator/VCS, which run a native
@@ -515,7 +514,6 @@ class QuestaProfile(SimulatorProfile):
     name = "questa"
     wave_filename = "vsim.wlf"
     supports_coverage = True
-    supports_gui = True
     forces_ansi_on_tty = True
 
     @override
@@ -542,14 +540,6 @@ class QuestaProfile(SimulatorProfile):
             # -extendedtogglemode 1 widens toggle coverage (e.g. enum/FSM state
             # bits) so the report lines up with the other simulators.
             args.test_args.extend(["-coverage", "-extendedtogglemode", "1"])
-        if cfg.gui:
-            gui_commands = ["log -recursive /*", "run -all"]
-            if cfg.hdl_coverage:
-                gui_commands.insert(0, f"coverage save -onexit {cfg.coverage_dat}")
-            if cfg.questa_do.is_file():
-                gui_commands.append(f"source {{{cfg.questa_do.as_posix()}}}")
-            args.pre_cmd = ["; ".join(gui_commands)]
-        elif cfg.hdl_coverage:
             args.pre_cmd = [f"coverage save -onexit {cfg.coverage_dat}"]
         return args
 

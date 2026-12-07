@@ -36,7 +36,6 @@ RUN_SETTINGS = (
     "BUILD_DIR",
     "COCOTB_EXECUTED_CASES_FILE",
     "HDL_COVERAGE",
-    "QUESTA_GUI",
     "REBUILD",
     "VERILATOR",
     "WAVES",
@@ -250,7 +249,6 @@ def test_wave_metadata_is_prepared_before_a_failing_test(
     events: list[str] = []
     profile = MagicMock(spec=SimulatorProfile)
     profile.supports_coverage = True
-    profile.supports_gui = False
     profile.forces_ansi_on_tty = False
     profile.configure.return_value = SimArgs()
     profile.coverage_data_path.return_value = tmp_path / "coverage.dat"

@@ -73,11 +73,9 @@ class RunConfig:
     """Inputs the per-simulator profiles use to build their arguments."""
 
     hdl_coverage: bool
-    gui: bool
     waves: bool
     coverage_dat: Path
     wave_path: Path
-    questa_do: Path
     questa_args: list[str]
     cm_hier: Path | None
     build_dir: Path
@@ -528,11 +526,10 @@ def build_and_test(
     the build dir, the GTKWave stems, and the waveform layouts
     (:func:`waveform_layout`).
 
-    All other configuration (SIM, BUILD_DIR, TEST, ABV, HDL_COVERAGE,
-    QUESTA_GUI, etc.) is read from environment variables, matching the
-    Makefile-driven workflow. Per-simulator defaults (coverage-artifact path,
-    build/test arguments) come from the matching profile in
-    :mod:`flow.simulators`.
+    All other configuration (SIM, BUILD_DIR, TEST, ABV, HDL_COVERAGE, etc.) is
+    read from environment variables, matching the Makefile-driven workflow.
+    Per-simulator defaults (coverage-artifact path, build/test arguments) come
+    from the matching profile in :mod:`flow.simulators`.
     """
     first_module = test_module if isinstance(test_module, str) else test_module[0]
     hdl_toplevel = dut_from_test_module(first_module)
@@ -561,7 +558,6 @@ def build_and_test(
     waves_enabled = env_flag("WAVES", default=False)
     artifact = artifact_build_mode(waves=waves_enabled, hdl_coverage=hdl_coverage)
     build_dir = default_build_dir(project_dir, hdl_toplevel, simulator, config, artifact)
-    questa_do = waveform_layout("QUESTA_DO", project_dir, hdl_toplevel, config, ".do")
     wave_path = profile.wave_path(build_dir) if profile else build_dir / "dump.vcd"
     cm_hier = optional_path_from_env("CM_HIER", project_dir)
     # The cocotb sim subprocess loads the test module from ``test_dir`` and must
@@ -573,7 +569,6 @@ def build_and_test(
     test_filter = os.environ.get("TEST_FILTER") or None
     rebuild = env_flag("REBUILD", default=True)
     abv = env_flag("ABV", default=False)
-    questa_gui = env_flag("QUESTA_GUI", default=False)
     coverage_dat = default_coverage_dat(build_dir, profile)
     sources_files = default_sources_files(project_dir)
     for sources_file in sources_files:
@@ -585,9 +580,6 @@ def build_and_test(
     if hdl_coverage and not (profile and profile.supports_coverage):
         supported = ", ".join(sorted(n for n, p in SIMULATORS.items() if p.supports_coverage))
         raise ValueError(f"HDL_COVERAGE=1 is supported for these simulators: {supported}.")
-    if questa_gui and not (profile and profile.supports_gui):
-        supported = ", ".join(sorted(n for n, p in SIMULATORS.items() if p.supports_gui))
-        raise ValueError(f"QUESTA_GUI=1 is supported for these simulators: {supported}.")
 
     sources: list[Path] = []
     defines: dict[str, object] = {}
@@ -600,11 +592,9 @@ def build_and_test(
         profile.configure(
             RunConfig(
                 hdl_coverage=hdl_coverage,
-                gui=questa_gui,
                 waves=waves_enabled,
                 coverage_dat=coverage_dat,
                 wave_path=wave_path,
-                questa_do=questa_do,
                 questa_args=shlex.split(os.environ.get("QUESTA_ARGS", "")),
                 cm_hier=cm_hier,
                 build_dir=build_dir,
@@ -682,13 +672,12 @@ def build_and_test(
     }
     extra_env["COCOTB_CONFIG"] = config
     # vsim wraps cocotb's stdout (its transcript), so cocotb's TTY check fails
-    # and it strips ANSI color that Verilator/VCS keep. On a real terminal (not
-    # GUI, and only if the user hasn't pinned color via COCOTB_ANSI_OUTPUT or
-    # NO_COLOR), force color so Questa output matches the other simulators.
+    # and it strips ANSI color that Verilator/VCS keep. On a real terminal (and
+    # only if the user hasn't pinned color via COCOTB_ANSI_OUTPUT or NO_COLOR),
+    # force color so Questa output matches the other simulators.
     if (
         profile
         and profile.forces_ansi_on_tty
-        and not questa_gui
         and sys.stdout.isatty()
         and "COCOTB_ANSI_OUTPUT" not in os.environ
         and not os.environ.get("NO_COLOR")
@@ -709,8 +698,7 @@ def build_and_test(
         test_module=test_module,
         test_filter=test_filter,
         build_dir=build_dir,
-        waves=waves_enabled and not questa_gui,
-        gui=questa_gui,
+        waves=waves_enabled,
         extra_env=extra_env,
         test_args=test_args,
         plusargs=plusargs,
