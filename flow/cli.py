@@ -217,8 +217,7 @@ def _test_workers(jobs: str, profile: SimulatorProfile, cases: int) -> int:
 
     *jobs* is ``TEST_JOBS``: a positive integer, or ``auto`` for one per CPU that
     this process may use; empty, it is *profile*'s ``default_test_jobs``. There
-    are never more workers than *cases*, and ``QUESTA_GUI`` runs one at a time,
-    since each simulation opens its own GUI.
+    are never more workers than *cases*.
     """
     value = jobs.strip() or profile.default_test_jobs
     if value == "auto":
@@ -227,8 +226,6 @@ def _test_workers(jobs: str, profile: SimulatorProfile, cases: int) -> int:
         workers = int(value)
     else:
         raise SystemExit(f"TEST_JOBS must be a positive integer or auto, not '{value}'.")
-    if env_flag("QUESTA_GUI", default=False):
-        return 1
     return min(workers, cases)
 
 

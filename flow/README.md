@@ -44,8 +44,7 @@ between the code and `make help` or the docs.
 
 cocotb 2.1 added an experimental pytest plugin (`cocotb_tools._pytest`) that
 makes each cocotb test a pytest item, with `-k` selection, async fixtures, xdist
-parallelism across cocotb tests (the flow's spans only whole harnesses) and
-per-test JUnit reports. The flow stays on cocotb's Python
+parallelism and per-test JUnit reports. The flow stays on cocotb's Python
 runners for now: the plugin is a private module whose documentation warns that
 its API will change in breaking ways over the next release or two. Revisit it
 once it becomes a public, stable API; its `HDL` fixture exposes what the

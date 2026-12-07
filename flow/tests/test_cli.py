@@ -200,27 +200,18 @@ def profile_with_test_jobs(default_test_jobs: str) -> MagicMock:
 
 
 @pytest.mark.parametrize(
-    ("jobs", "default", "questa_gui", "expected"),
+    ("jobs", "default", "expected"),
     [
-        ("", "auto", None, 3),
-        ("2", "auto", None, 2),
-        ("", "1", None, 1),
-        ("auto", "1", None, 3),
-        ("", "auto", "1", 1),
+        ("", "auto", 3),
+        ("2", "auto", 2),
+        ("", "1", 1),
+        ("auto", "1", 3),
     ],
 )
 def test_test_workers(
-    monkeypatch: pytest.MonkeyPatch,
-    jobs: str,
-    default: str,
-    questa_gui: str | None,
-    expected: int,
+    monkeypatch: pytest.MonkeyPatch, jobs: str, default: str, expected: int
 ) -> None:
     monkeypatch.setattr(cli.os, "process_cpu_count", lambda: 8)
-    if questa_gui is None:
-        monkeypatch.delenv("QUESTA_GUI", raising=False)
-    else:
-        monkeypatch.setenv("QUESTA_GUI", questa_gui)
     assert cli._test_workers(jobs, profile_with_test_jobs(default), cases=3) == expected
 
 
@@ -236,7 +227,6 @@ def test_regression_runs_harnesses_in_parallel_with_their_share_of_the_cpus(
     monkeypatch: pytest.MonkeyPatch, build_jobs: str | None, expected_build_jobs: str
 ) -> None:
     monkeypatch.setattr(cli.os, "process_cpu_count", lambda: 8)
-    monkeypatch.delenv("QUESTA_GUI", raising=False)
     if build_jobs is None:
         monkeypatch.delenv("BUILD_JOBS", raising=False)
     else:
