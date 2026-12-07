@@ -22,8 +22,9 @@ Python package, `flow/`, that drives the tools.
 - `docs/`: the documentation below: `design/` holds the design's
   specifications, and `flow/` the flow's guides.
 - `Makefile`, `pyproject.toml` (uv-managed Python dependencies and tool
-  settings), `mise.toml` and `mise.lock` (the tools that mise installs), and
-  `AGENTS.md` (instructions for coding agents).
+  settings), `mise.toml` and `mise.lock` (the tools that mise installs),
+  `.slang-tidy` (slang-tidy's checks), and `AGENTS.md` (instructions for coding
+  agents).
 
 Generated artifacts are ignored by Git and stay under `build/`.
 

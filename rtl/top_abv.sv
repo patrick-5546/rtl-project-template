@@ -63,7 +63,7 @@ cover property (@(posedge clk_i) disable iff (!rst_ni) en_i && count_o == MaxCou
 
 // Covergroups
 
-covergroup counter_cg @(posedge clk_i);
+covergroup cg_counter @(posedge clk_i);
   option.per_instance = 1;
 
   cp_count: coverpoint count_o {
@@ -77,7 +77,7 @@ covergroup counter_cg @(posedge clk_i);
 
   cp_rst: coverpoint rst_ni {bins active = {1'b0}; bins inactive = {1'b1};}
 
-  cx_en_count : cross cp_en, cp_count;
+  cross_en_count : cross cp_en, cp_count;
 endgroup
 
-counter_cg counter_cg_i = new();
+cg_counter i_cg_counter = new();

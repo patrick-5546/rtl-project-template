@@ -318,10 +318,14 @@ lint-sv-slang:
 	$(SLANG_LINT) $(SV_SOURCES_ARGS)
 	$(call LINT_EACH_CONFIG,$(SLANG_LINT),--top)
 
-# The configuration passes print only slang-tidy's findings, not every check's PASS.
+# The configuration passes print only slang-tidy's findings, not every check's
+# PASS. They drop the PASS lines with grep: with --quiet, slang-tidy 12.1 exits 0
+# even when a check fails (https://github.com/MikePopoloski/slang/issues/2101).
+# Use --quiet again once OSS CAD Suite's slang is 12.2 or newer. The findings,
+# which slang-tidy writes to stderr, go through grep too, to stay in order.
 lint-sv-slang-tidy:
 	$(SLANG_TIDY_LINT) $(SV_SOURCES_ARGS)
-	$(call LINT_EACH_CONFIG,$(SLANG_TIDY_LINT) --quiet,--top)
+	$(call LINT_EACH_CONFIG,$(SLANG_TIDY_LINT),--top) 2>&1 | { grep --line-buffered -v ' PASS$$' || true; }
 
 # Per-tool ENABLE_<TOOL> flags select which targets the language aggregates run;
 # a disabled tool drops out of `lint`/`format` but its target stays invocable.
