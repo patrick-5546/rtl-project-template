@@ -2,6 +2,7 @@ import logging
 import os
 import platform
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -24,6 +25,7 @@ from flow.runner import (
     html_viewer,
     make_target_command,
     run,
+    tee_output,
     validate_config_name,
     waveform_layout,
 )
@@ -249,7 +251,6 @@ def test_wave_metadata_is_prepared_before_a_failing_test(
     events: list[str] = []
     profile = MagicMock(spec=SimulatorProfile)
     profile.supports_coverage = True
-    profile.forces_ansi_on_tty = False
     profile.configure.return_value = SimArgs()
     profile.coverage_data_path.return_value = tmp_path / "coverage.dat"
     profile.wave_path.return_value = tmp_path / "dump.fst"
@@ -311,33 +312,33 @@ def rebuilds(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, **environment: str
 def test_rebuild_0_rebuilds_only_when_the_build_inputs_change(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    capfd: pytest.CaptureFixture[str],
 ) -> None:
     assert rebuilds(monkeypatch, tmp_path) is True
     assert rebuilds(monkeypatch, tmp_path) is False
-    capsys.readouterr()
+    capfd.readouterr()
     assert rebuilds(monkeypatch, tmp_path, ABV="1") is True
-    assert "because its defines changed" in capsys.readouterr().out
+    assert "because its defines changed" in capfd.readouterr().out
     assert rebuilds(monkeypatch, tmp_path, ABV="1") is False
 
 
 def test_rebuild_0_rebuilds_when_the_record_is_not_an_object(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    capfd: pytest.CaptureFixture[str],
 ) -> None:
     assert rebuilds(monkeypatch, tmp_path) is True
     record = tmp_path / "build" / "top" / "verilator" / "width4" / "normal" / "flow-build.json"
     record.write_text("[]\n", encoding="utf-8")
-    capsys.readouterr()
+    capfd.readouterr()
     assert rebuilds(monkeypatch, tmp_path) is True
-    assert "because its inputs were not recorded" in capsys.readouterr().out
+    assert "because its inputs were not recorded" in capfd.readouterr().out
 
 
 def test_rebuild_0_rebuilds_when_an_included_file_changes(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
+    capfd: pytest.CaptureFixture[str],
 ) -> None:
     header = tmp_path / "rtl" / "defs.svh"
     header.parent.mkdir()
@@ -350,9 +351,9 @@ def test_rebuild_0_rebuilds_when_an_included_file_changes(
     assert rebuilds(monkeypatch, tmp_path) is True
     assert rebuilds(monkeypatch, tmp_path) is False
     header.write_text("`define WIDTH 8\n")
-    capsys.readouterr()
+    capfd.readouterr()
     assert rebuilds(monkeypatch, tmp_path) is True
-    assert "because its input files changed" in capsys.readouterr().out
+    assert "because its input files changed" in capfd.readouterr().out
 
 
 def test_previous_run_outputs_are_deleted_before_the_build(
@@ -406,3 +407,88 @@ def test_a_run_without_the_makefile_sets_project_root(
     ):
         build_and_test("test_top", config="width4", parameters={"WIDTH": 4})
     assert roots == [str(PROJECT_DIR)]
+
+
+def test_tee_output_streams_and_logs_what_is_printed_in_order(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    script = (
+        "import sys\n"
+        "print('stdout on a terminal:', sys.stdout.isatty())\n"
+        "print('stderr', file=sys.stderr)\n"
+        "print('\\x1b[32mcolor\\x1b[0m')\n"
+        "print('x' * 100_000)\n"
+    )
+    log = tmp_path / "test.log"
+    with tee_output(log):
+        print("flow")
+        subprocess.run([sys.executable, "-c", script], check=True)
+    printed = [
+        "flow",
+        "stdout on a terminal: True",
+        "stderr",
+        "\x1b[32mcolor\x1b[0m",
+        "x" * 100_000,
+    ]
+    assert capfd.readouterr() == ("\n".join(printed) + "\n", "")
+    printed[3] = "color"
+    assert log.read_text(encoding="utf-8") == "\n".join(printed) + "\n"
+
+
+def test_each_run_replaces_the_log_in_its_build_directory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    simulator = MagicMock()
+    simulator.log = logging.getLogger("flow-test-run-log")
+    simulator.log.setLevel(logging.INFO)  # as cocotb's runners do
+
+    def simulate(**kwargs: object) -> None:
+        del kwargs
+        simulator.log.info("Running command %s in directory %s", "sim +seed=1", tmp_path)
+        subprocess.run([sys.executable, "-c", "print('\\x1b[32mPASS\\x1b[0m')"], check=True)
+
+    simulator.test.side_effect = simulate
+    monkeypatch.setenv("SIM", "verilator")
+    monkeypatch.setenv("BUILD_DIR", str(tmp_path / "build"))
+    log = tmp_path / "build" / "top" / "verilator" / "width4" / "normal" / "test.log"
+    for _ in range(2):
+        with (
+            patch("flow.runner.get_runner", return_value=simulator),
+            patch("flow.simulators.require_tool_version"),
+        ):
+            build_and_test("test_top", config="width4", parameters={"WIDTH": 4})
+        assert log.read_text(encoding="utf-8") == "+ sim +seed=1\nPASS\n"
+
+
+@pytest.mark.parametrize(
+    ("environment", "terminal", "color"),
+    [
+        ({}, True, "1"),
+        ({}, False, "0"),
+        ({"NO_COLOR": "1"}, True, None),
+        ({"COCOTB_ANSI_OUTPUT": "0"}, True, None),
+    ],
+)
+def test_cocotb_colors_its_output_when_the_real_stdout_is_a_terminal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    environment: dict[str, str],
+    terminal: bool,
+    color: str | None,
+) -> None:
+    simulator = MagicMock()
+    simulator.log = logging.getLogger("flow-test-color")
+    for name in ("COCOTB_ANSI_OUTPUT", "NO_COLOR"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: terminal)
+    monkeypatch.setenv("SIM", "verilator")
+    monkeypatch.setenv("BUILD_DIR", str(tmp_path / "build"))
+    with (
+        patch("flow.runner.get_runner", return_value=simulator),
+        patch("flow.simulators.require_tool_version"),
+    ):
+        build_and_test("test_top", config="width4", parameters={"WIDTH": 4})
+    assert simulator.test.call_args.kwargs["extra_env"].get("COCOTB_ANSI_OUTPUT") == color

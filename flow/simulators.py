@@ -197,12 +197,6 @@ class SimulatorProfile:
     name: str = ""
     wave_filename: str = ""
     supports_coverage: bool = False
-    # Some simulators (e.g. Questa's ``vsim``) run cocotb's Python embedded
-    # behind their own transcript, so cocotb's ``sys.stdout.isatty()`` color
-    # check fails and it strips ANSI -- unlike Verilator/VCS, which run a native
-    # executable on the real terminal. ``build_and_test`` re-enables color for
-    # these on a TTY so the output matches.
-    forces_ansi_on_tty: bool = False
     # How many harnesses run at once when TEST_JOBS is unset: "auto" (one per
     # CPU), or "1" for a simulator that takes a license per simulation, so that a
     # regression needs only one.
@@ -518,7 +512,6 @@ class QuestaProfile(SimulatorProfile):
     name = "questa"
     wave_filename = "vsim.wlf"
     supports_coverage = True
-    forces_ansi_on_tty = True
     default_test_jobs = "1"
 
     @override
