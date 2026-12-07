@@ -108,11 +108,19 @@ exports the configuration as `COCOTB_CONFIG` and each parameter as
 
 ## Assertions
 
-`rtl/top.sv` `` `include ``s `rtl/top_abv.sv`, its SVA assertions, cover
-properties and covergroup, under `` `ifdef ABV ``: `ABV=1` enables them, and
-`make coverage` does unless given `ABV=0`. Such a file is not a compilation
-unit: leave it out of `rtl/sources.vf`, and follow the conventions in its
-header.
+A module's assertions on its ports go in a checker module, as `top`'s SVA
+assertions, cover properties and covergroup go in `top_abv`, in
+`rtl/top_abv.sv`. A `bind` at the end of that file instantiates the checker in
+every instance of the module. The whole file is inside `` `ifdef ABV ``:
+`ABV=1` enables the checker, and `make coverage` does unless given `ABV=0`. List
+the file in `rtl/sources.vf`, and follow the conventions in its header. The
+module's RTL does not refer to the checker, which sees only the ports and
+parameters that the bind connects, so it checks any implementation of the
+module's specification.
+
+An assertion on a module's internal signals depends on its implementation, so
+it goes in the module's RTL, inside `` `ifdef ABV ``. Both kinds run with
+`ABV=1`, and their cover properties count in the same coverage.
 
 ## Coverage
 

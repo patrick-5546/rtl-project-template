@@ -10,7 +10,8 @@ Python package, `flow/`, that drives the tools.
 
 - `rtl/`: the RTL and its filelists.
   - `top.sv`: a parameterized counter, the example design.
-  - `top_abv.sv`: assertions, cover properties and a covergroup for `top.sv`.
+  - `top_abv.sv`: a checker module, bound to `top`, with its assertions, cover
+    properties and covergroup.
   - `sources.vf`: the compilation filelist (the default `SV_SOURCES_FILE`).
   - `verilator.vlt`: Verilator's lint waivers and other settings.
 - `tests/`: the cocotb tests, launched by pytest.

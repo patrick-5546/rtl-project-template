@@ -11,5 +11,10 @@
 // coverage reports, which are for the design.
 coverage_off -file "*/verilated_std.sv"
 
+// The assertion checkers' own logic, such as their inputs, is not the design's:
+// keep it out of the code coverage. Their cover properties and covergroups
+// still count.
+coverage_off -file "*_abv.sv"
+
 // Third-party RTL is compiled as delivered, so it is not linted.
 lint_off -file "*/rtl/vendor/*"
