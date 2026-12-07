@@ -212,12 +212,33 @@ def _require_coverage(
     )
 
 
+def _test_workers(jobs: str, profile: SimulatorProfile, cases: int) -> int:
+    """How many of *cases* harnesses pytest runs at once.
+
+    *jobs* is ``TEST_JOBS``: a positive integer, or ``auto`` for one per CPU that
+    this process may use; empty, it is *profile*'s ``default_test_jobs``. There
+    are never more workers than *cases*, and ``QUESTA_GUI`` runs one at a time,
+    since each simulation opens its own GUI.
+    """
+    value = jobs.strip() or profile.default_test_jobs
+    if value == "auto":
+        workers = os.process_cpu_count() or 1
+    elif value.isdecimal() and int(value) > 0:
+        workers = int(value)
+    else:
+        raise SystemExit(f"TEST_JOBS must be a positive integer or auto, not '{value}'.")
+    if env_flag("QUESTA_GUI", default=False):
+        return 1
+    return min(workers, cases)
+
+
 def run_regression(
     simulator: str,
     *,
     dut: str | None,
     sources_file: str,
     config: str | None,
+    jobs: str,
 ) -> None:
     """Run the cocotb regression for *simulator* via pytest.
 
@@ -228,9 +249,15 @@ def run_regression(
     environment variables (the channel into ``build_and_test``);
     ``ABV``/``TEST``/``REBUILD``/... are inherited from the environment (the
     Makefile exports command-line ``VAR=value`` overrides).
+
+    *jobs* sets how many harnesses run at once (:func:`_test_workers`). One runs
+    them in turn, streaming their output. More run them in pytest-xdist's
+    workers, which cannot stream it: pytest captures each harness's output, its
+    simulator's included, and shows a failing one's in its summary.
     """
-    _sim(simulator)
+    profile = _sim(simulator)
     cases = _selected_cases(dut, config)
+    workers = _test_workers(jobs, profile, len(cases))
     env = os.environ.copy()
     env["SIM"] = simulator
     env["SV_SOURCES_FILE"] = sources_file
@@ -243,7 +270,18 @@ def run_regression(
         f"::test_{case_dut}[{case_config}]"
         for case_dut, case_config in cases
     ]
-    cmd = [sys.executable, "-m", "pytest", "-s", *node_ids]
+    if workers > 1:
+        # Each Verilator build would otherwise compile on every CPU, so the
+        # workers' builds together would run that many times the compile jobs,
+        # and the memory, of one build.
+        if not env.get("BUILD_JOBS", "").strip():
+            env["BUILD_JOBS"] = str(max(1, (os.process_cpu_count() or 1) // workers))
+        # Work stealing evens out harnesses that take very different times, and
+        # -v names each harness as it finishes, in place of its streamed output.
+        options = ["-n", str(workers), "--dist", "worksteal", "-v"]
+    else:
+        options = ["-s"]
+    cmd = [sys.executable, "-m", "pytest", *options, *node_ids]
     print("+ " + shlex.join(cmd), flush=True)
     with tempfile.TemporaryDirectory(prefix="cocotb_cases_") as temp_dir:
         executed_cases_file = Path(temp_dir) / "executed"
@@ -272,6 +310,7 @@ def cmd_test(args: argparse.Namespace) -> None:
         dut=args.dut,
         sources_file=args.sources_file,
         config=args.config,
+        jobs=args.jobs,
     )
 
 
@@ -393,6 +432,7 @@ def main(argv: list[str] | None = None) -> None:
     test_parser.add_argument("--dut")
     test_parser.add_argument("--sources-file", default=DEFAULT_SOURCES_FILE)
     test_parser.add_argument("--config")
+    test_parser.add_argument("--jobs", default="")
     test_parser.set_defaults(func=cmd_test)
 
     for name, func in (

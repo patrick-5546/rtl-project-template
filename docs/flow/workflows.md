@@ -16,6 +16,14 @@ commands that open one waveform or coverage report (`waves`, `open-waves`,
 and `CONFIG` when the DUT has several configurations. `SIM=questa` or `SIM=vcs`
 selects another simulator for the test, coverage and waveform targets.
 
+`make test` and `make coverage` run several harnesses at once: as many as the
+CPUs, or the `TEST_JOBS=<n>` that you give. A harness's output then appears only
+if it fails, in pytest's summary. `TEST_JOBS=1` runs one harness at a time and
+streams each one's output, as a run of one DUT and configuration always does.
+Each Verilator build compiles with its share of the CPUs, unless `BUILD_JOBS`
+sets the jobs per build. Questa and VCS take a license per simulation, so they
+run one harness at a time unless `TEST_JOBS` is set.
+
 `SV_SOURCES_FILE` names the filelists to compile, `rtl/sources.vf` by default;
 give several, space-separated, to compile more RTL (e.g.
 `make test SV_SOURCES_FILE='rtl/sources.vf rtl/extra.vf'`).

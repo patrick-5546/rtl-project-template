@@ -97,7 +97,12 @@ DUT ?=
 CONFIG ?=
 DUT_ARG = $(if $(strip $(DUT)),--dut '$(DUT)')
 CONFIG_ARG = $(if $(strip $(CONFIG)),--config '$(CONFIG)')
-TEST_COMMAND = $(FLOW) test --sim $(SIM) $(DUT_ARG) $(CONFIG_ARG) --sources-file '$(SV_SOURCES_FILE)'
+# How many harnesses (DUT and configuration pairs) test and coverage run at once:
+# a number, auto for one per CPU, or empty for the simulator's default, which
+# is auto except for the simulators that take a license per simulation
+# (default_test_jobs in flow/simulators.py).
+TEST_JOBS ?=
+TEST_COMMAND = $(FLOW) test --sim $(SIM) $(DUT_ARG) $(CONFIG_ARG) --jobs '$(TEST_JOBS)' --sources-file '$(SV_SOURCES_FILE)'
 
 # Artifact workflows still post-process simulator output after a failed test.
 # Preserve the test status so reporting or viewer errors cannot mask a regression.
@@ -134,6 +139,7 @@ help:
 	@echo "  test TEST=enable_high_counts    Run one cocotb test by exact name"
 	@echo "  test TEST_FILTER='enable_.*'    Run cocotb tests matching a regex"
 	@echo "  test REBUILD=0                  Reuse the Questa/VCS build if its inputs match"
+	@echo "  test TEST_JOBS=1                Run one harness at a time, streaming its output"
 	@echo "  test ABV=1                      Run with SVA assertions enabled"
 	@echo "  test ABV=1 HDL_COVERAGE=1       Instrument coverage without a report"
 	@echo ""
@@ -179,7 +185,8 @@ help:
 	@echo "  SV_SOURCES_FILE='a.vf b.vf'     SystemVerilog filelist(s); space-separated for several"
 	@echo "  TEST= / TEST_FILTER=            Select one test by exact name / by regex"
 	@echo "  REBUILD=0                       Reuse an unchanged Questa/VCS build"
-	@echo "  BUILD_JOBS=<n>                  Parallel Verilator compile jobs (default and cap: CPU count)"
+	@echo "  TEST_JOBS=<n>|auto              Harnesses run at once (default: auto; Questa/VCS: 1)"
+	@echo "  BUILD_JOBS=<n>                  Verilator compile jobs per build (default: CPUs / harnesses run at once)"
 	@echo "  ABV=1                           Enable SVA assertions and cover properties"
 	@echo "  HDL_COVERAGE=1                  Enable simulator coverage instrumentation"
 	@echo "  WAVES=1 / WAVES=0               Force waveform dump on/off (test: off; waves: on)"

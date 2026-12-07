@@ -107,7 +107,8 @@ def build_jobs() -> int:
     """Return how many C++ files a Verilator build compiles at once.
 
     ``BUILD_JOBS`` sets it, capped at the CPUs that this process may use, which
-    are also the default (cocotb's own default is 4).
+    are also the default (cocotb's own default is 4). When harnesses run in
+    parallel, the flow CLI sets ``BUILD_JOBS`` to each one's share of the CPUs.
     """
     cpus = os.process_cpu_count() or 1
     value = os.environ.get("BUILD_JOBS")
@@ -717,5 +718,7 @@ def build_and_test(
         pre_cmd=pre_cmd,
     )
     if executed_cases_file:
+        # Parallel harnesses append to the same file. Each writes its line at
+        # once, in append mode, so the lines do not interleave.
         with Path(executed_cases_file).open("a", encoding="utf-8") as stream:
             stream.write(f"{hdl_toplevel}\t{config}\n")
