@@ -2,7 +2,7 @@
 # Verilator and slang lint targets, read it with -f. Each line is a source file,
 # or an option such as +incdir+<dir> or +define+<name>=<value>. Start each path
 # with ${PROJECT_ROOT}, the repository root, since the simulators run in the
-# build directories. Leave out files that are only `include`d, such as
-# top_abv.sv.
-+incdir+${PROJECT_ROOT}/rtl
+# build directories. Leave out files that are only `include`d, and name their
+# directory with +incdir+ instead.
 ${PROJECT_ROOT}/rtl/top.sv
+${PROJECT_ROOT}/abv/top_abv.sv

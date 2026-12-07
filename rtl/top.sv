@@ -1,8 +1,5 @@
 // top: parameterized counter with synchronous active-low reset and enable.
 // Its specification is docs/design/top.md.
-//
-// With `+define+ABV`, top_abv.sv is `include`d to add SVA assertions and a
-// covergroup over this module's signals.
 module top #(
     parameter int unsigned WIDTH = 8
 ) (
@@ -19,9 +16,5 @@ module top #(
       count_o <= count_o + 1'b1;
     end
   end
-
-`ifdef ABV
-  `include "top_abv.sv"
-`endif
 
 endmodule

@@ -45,7 +45,7 @@ On each rising edge of `clk_i`:
 | `enable_low_holds_at_count` | the count holds in the mid, high and max ranges |
 | `counter_wraps` | the count wraps from its maximum to 0 |
 
-With `ABV=1`, `rtl/top_abv.sv` adds:
+With `ABV=1`, the checker in `abv/top_abv.sv`, bound to `top`, adds:
 
 - assertions that reset clears the count, that a low enable holds it, and that
   a high enable increments it, each with a cover of its antecedent;
