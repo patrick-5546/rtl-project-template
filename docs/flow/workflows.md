@@ -20,9 +20,11 @@ selects another simulator for the test, coverage and waveform targets.
 CPUs, or the `TEST_JOBS=<n>` that you give. A harness's output then appears only
 if it fails, in pytest's summary. `TEST_JOBS=1` runs one harness at a time and
 streams each one's output, as a run of one DUT and configuration always does.
-Each Verilator build compiles with its share of the CPUs, unless `BUILD_JOBS`
-sets the jobs per build. Questa and VCS take a license per simulation, so they
-run one harness at a time unless `TEST_JOBS` is set.
+Either way, each harness also saves its output in its
+[build directory](#build-directories). Each Verilator build compiles with its
+share of the CPUs, unless `BUILD_JOBS` sets the jobs per build. Questa and VCS
+take a license per simulation, so they run one harness at a time unless
+`TEST_JOBS` is set.
 
 `SV_SOURCES_FILE` names the filelists to compile, `rtl/sources.vf` by default;
 give several, space-separated, to compile more RTL (e.g.
@@ -257,8 +259,10 @@ build/<dut>/<sim>/<config>/waves-coverage/
 ```
 
 Each directory also holds its run's waveform, coverage data and reports, which
-the run deletes first, so a build that fails leaves no older ones behind. A
-waveform or coverage database can also come from a `WAVES=1 HDL_COVERAGE=1` run,
+the run deletes first, so a build that fails leaves no older ones behind. Its
+`test.log` has everything that the last run's build and tests printed, without
+color. `tail -f` on it follows a run that is still going. A waveform or
+coverage database can also come from a `WAVES=1 HDL_COVERAGE=1` run,
 in `waves-coverage/`: `open-waves`, `open-coverage` and `open-coverage-html`
 then use the newer of the two and say which, unless `HDL_COVERAGE` (for a
 waveform) or `WAVES` (for coverage) selects one. `make waves` and

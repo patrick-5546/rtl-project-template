@@ -21,15 +21,19 @@ import logging
 import os
 import platform
 import re
+import select
 import shlex
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping
+import termios
+import threading
+from collections.abc import Generator, Mapping
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass, field
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING, BinaryIO, TextIO, override
 
 import cocotb_tools.runner as cocotb_runner
 from cocotb_tools.runner import get_runner
@@ -57,6 +61,10 @@ DEFAULT_SOURCES_FILE = "rtl/sources.vf"
 CONFIG_MANIFEST = Path("tests") / "cocotb_configs.py"
 # What each build directory's last build was made from, for REBUILD=0.
 BUILD_RECORD = "flow-build.json"
+# What each build directory's last run printed, without color (tee_output).
+RUN_LOG = "test.log"
+# An ANSI escape sequence, such as a color, which tee_output leaves out of a log.
+_ANSI_ESCAPE = re.compile(rb"\x1b\[[0-?]*[ -/]*[@-~]")
 # The one configuration, with no parameter overrides, of a DUT that has no named
 # configurations in CONFIG_MANIFEST, so every DUT has at least one.
 DEFAULT_CONFIG = "default"
@@ -242,6 +250,20 @@ class _CommandEchoFormatter(logging.Formatter):
         return record.getMessage()
 
 
+class _StdoutHandler(logging.StreamHandler[TextIO]):
+    """Write each record to ``sys.stdout`` as it is then.
+
+    :func:`tee_output` replaces ``sys.stdout`` for each harness's run, so a
+    stream fixed when the handler was attached would be the first run's, since
+    closed.
+    """
+
+    @override
+    def emit(self, record: logging.LogRecord) -> None:
+        self.stream = sys.stdout
+        super().emit(record)
+
+
 def echo_runner_commands(runner_log: logging.Logger) -> None:
     """Make cocotb's actual build/sim subprocess commands print to stdout.
 
@@ -249,9 +271,10 @@ def echo_runner_commands(runner_log: logging.Logger) -> None:
     executable, vsim, vcs/simv) at ``INFO``, but with no INFO handler configured
     those records are dropped by Python's default WARNING-only "last resort"
     handler (and pytest's log capture hides them too). Attach a stdout handler
-    so every shell command is visible, matching the ``+ <cmd>`` echoes used for
-    the coverage and waveform tools. ``propagate`` is disabled so the records
-    bypass pytest's capture and are not printed twice.
+    so every shell command is visible, and in the run's log, matching the
+    ``+ <cmd>`` echoes used for the coverage and waveform tools. ``propagate``
+    is disabled so the records bypass pytest's capture and are not printed
+    twice.
 
     Idempotent: cocotb's per-simulator loggers are process-global singletons and
     :func:`build_and_test` runs once per test file, so only one handler is ever
@@ -260,11 +283,88 @@ def echo_runner_commands(runner_log: logging.Logger) -> None:
     marker = "_flow_command_echo"
     if any(getattr(handler, marker, False) for handler in runner_log.handlers):
         return
-    handler = logging.StreamHandler(sys.stdout)
+    handler = _StdoutHandler(sys.stdout)
     setattr(handler, marker, True)
     handler.setFormatter(_CommandEchoFormatter())
     runner_log.addHandler(handler)
     runner_log.propagate = False
+
+
+@contextmanager
+def tee_output(log: Path) -> Generator[None]:
+    """Copy everything printed in the ``with`` block to stdout and to *log*.
+
+    Python's ``sys.stdout`` and ``sys.stderr``, and the processes started in the
+    block, write to a pseudo-terminal. A thread copies what they write to the
+    real stdout as it comes, and to *log* without color. On a pipe or a file, a
+    program's C library holds its stdout back in a buffer, so a simulator's
+    ``$display`` output would come late, and after its stderr; on a terminal, it
+    sends each line as it is written.
+    """
+    with log.open("wb") as log_file:
+        reader, writer = os.openpty()
+        attributes = termios.tcgetattr(writer)
+        attributes[1] &= ~termios.ONLCR  # pass "\n" on, not "\r\n"
+        termios.tcsetattr(writer, termios.TCSANOW, attributes)
+        sys.stdout.flush()
+        sys.stderr.flush()
+        stdout, stderr = os.dup(1), os.dup(2)
+        finished = threading.Event()
+        copier = threading.Thread(
+            target=_copy_output, args=(reader, stdout, log_file, finished), daemon=True
+        )
+        copier.start()
+        try:
+            os.dup2(writer, 1)
+            os.dup2(writer, 2)
+            with (
+                open(
+                    1, "w", buffering=1, encoding="utf-8", errors="replace", closefd=False
+                ) as stream,
+                redirect_stdout(stream),
+                redirect_stderr(stream),
+            ):
+                yield
+        finally:
+            os.dup2(stdout, 1)
+            os.dup2(stderr, 2)
+            os.close(writer)
+            finished.set()
+            copier.join()
+            for fd in (reader, stdout, stderr):
+                os.close(fd)
+
+
+def _copy_output(reader: int, stdout: int, log: BinaryIO, finished: threading.Event) -> None:
+    """Copy what *reader* receives to *stdout*, and to *log* line by line without color.
+
+    Ends at the end of the output, or once *finished* is set and no more comes,
+    in case a process that the block started still holds the pseudo-terminal open.
+    """
+    to_stdout = True
+    line = b""
+    while True:
+        if not select.select([reader], [], [], 0.05)[0]:
+            if finished.is_set():
+                break
+            continue
+        try:
+            data = os.read(reader, 65536)
+        except OSError:  # Linux reports EIO at the end of the output
+            break
+        if not data:
+            break
+        if to_stdout:
+            try:
+                view = memoryview(data)
+                while view:
+                    view = view[os.write(stdout, view) :]
+            except OSError:  # e.g. `make test | head` has exited: keep logging
+                to_stdout = False
+        *lines, line = (line + data).split(b"\n")
+        log.writelines(_ANSI_ESCAPE.sub(b"", complete) + b"\n" for complete in lines)
+        log.flush()
+    log.write(_ANSI_ESCAPE.sub(b"", line))
 
 
 def build_changes(record: Path, build: Mapping[str, object]) -> str:
@@ -531,6 +631,9 @@ def build_and_test(
     read from environment variables, matching the Makefile-driven workflow.
     Per-simulator defaults (coverage-artifact path, build/test arguments) come
     from the matching profile in :mod:`flow.simulators`.
+
+    Everything that the build and the tests print also goes to ``test.log`` in
+    the build directory (:func:`tee_output`).
     """
     first_module = test_module if isinstance(test_module, str) else test_module[0]
     hdl_toplevel = dut_from_test_module(first_module)
@@ -641,70 +744,64 @@ def build_and_test(
         "waveform tracing": waves_enabled,
         "input files": files_digest(input_files),
     }
-    if not rebuild and (changes := build_changes(build_record, build_inputs)):
-        print(f"REBUILD=0: rebuilding {build_dir}, because {changes}.", flush=True)
-        rebuild = True
-    if rebuild:
-        build_record.unlink(missing_ok=True)
-    for output in profile.run_outputs(build_dir, rebuild=rebuild) if profile else []:
-        if output.is_dir():
-            shutil.rmtree(output)
-        else:
-            output.unlink(missing_ok=True)
-    runner = get_runner(simulator)
-    echo_runner_commands(runner.log)
-    cocotb_runner.MAX_PARALLEL_BUILD_JOBS = build_jobs()
-    runner.build(
-        sources=sources,
-        includes=[],
-        defines=defines,
-        build_args=build_args,
-        hdl_toplevel=hdl_toplevel,
-        build_dir=build_dir,
-        always=rebuild,
-        waves=waves_enabled,
-        parameters=parameters,
-    )
-    build_dir.mkdir(parents=True, exist_ok=True)
-    build_record.write_text(json.dumps(build_inputs, indent=2) + "\n", encoding="utf-8")
     extra_env = {
         "PYTHONPATH": pythonpath,
         **{f"COCOTB_PARAM_{name}": str(value) for name, value in parameters.items()},
     }
     extra_env["COCOTB_CONFIG"] = config
-    # vsim wraps cocotb's stdout (its transcript), so cocotb's TTY check fails
-    # and it strips ANSI color that Verilator/VCS keep. On a real terminal (and
-    # only if the user hasn't pinned color via COCOTB_ANSI_OUTPUT or NO_COLOR),
-    # force color so Questa output matches the other simulators.
-    if (
-        profile
-        and profile.forces_ansi_on_tty
-        and sys.stdout.isatty()
-        and "COCOTB_ANSI_OUTPUT" not in os.environ
-        and not os.environ.get("NO_COLOR")
-    ):
-        extra_env["COCOTB_ANSI_OUTPUT"] = "1"
-    if waves_enabled and profile:
-        profile.prepare_waves(
-            project_dir,
-            build_dir,
-            hdl_toplevel,
-            sources_files,
+    # cocotb colors its output when its stdout is a terminal, which tee_output's
+    # pseudo-terminal always is and Questa's transcript never is, so the real
+    # stdout decides, unless COCOTB_ANSI_OUTPUT or NO_COLOR already does.
+    if "COCOTB_ANSI_OUTPUT" not in os.environ and not os.environ.get("NO_COLOR"):
+        extra_env["COCOTB_ANSI_OUTPUT"] = "1" if sys.stdout.isatty() else "0"
+    build_dir.mkdir(parents=True, exist_ok=True)
+    with tee_output(build_dir / RUN_LOG):
+        if not rebuild and (changes := build_changes(build_record, build_inputs)):
+            print(f"REBUILD=0: rebuilding {build_dir}, because {changes}.", flush=True)
+            rebuild = True
+        if rebuild:
+            build_record.unlink(missing_ok=True)
+        for output in profile.run_outputs(build_dir, rebuild=rebuild) if profile else []:
+            if output.is_dir():
+                shutil.rmtree(output)
+            else:
+                output.unlink(missing_ok=True)
+        runner = get_runner(simulator)
+        echo_runner_commands(runner.log)
+        cocotb_runner.MAX_PARALLEL_BUILD_JOBS = build_jobs()
+        runner.build(
+            sources=sources,
+            includes=[],
             defines=defines,
+            build_args=build_args,
+            hdl_toplevel=hdl_toplevel,
+            build_dir=build_dir,
+            always=rebuild,
+            waves=waves_enabled,
             parameters=parameters,
         )
-    runner.test(
-        hdl_toplevel=hdl_toplevel,
-        hdl_toplevel_lang="verilog",
-        test_module=test_module,
-        test_filter=test_filter,
-        build_dir=build_dir,
-        waves=waves_enabled,
-        extra_env=extra_env,
-        test_args=test_args,
-        plusargs=plusargs,
-        pre_cmd=pre_cmd,
-    )
+        build_record.write_text(json.dumps(build_inputs, indent=2) + "\n", encoding="utf-8")
+        if waves_enabled and profile:
+            profile.prepare_waves(
+                project_dir,
+                build_dir,
+                hdl_toplevel,
+                sources_files,
+                defines=defines,
+                parameters=parameters,
+            )
+        runner.test(
+            hdl_toplevel=hdl_toplevel,
+            hdl_toplevel_lang="verilog",
+            test_module=test_module,
+            test_filter=test_filter,
+            build_dir=build_dir,
+            waves=waves_enabled,
+            extra_env=extra_env,
+            test_args=test_args,
+            plusargs=plusargs,
+            pre_cmd=pre_cmd,
+        )
     if executed_cases_file:
         # Parallel harnesses append to the same file. Each writes its line at
         # once, in append mode, so the lines do not interleave.
