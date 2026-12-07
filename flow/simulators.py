@@ -204,6 +204,10 @@ class SimulatorProfile:
     # executable on the real terminal. ``build_and_test`` re-enables color for
     # these on a TTY so the output matches.
     forces_ansi_on_tty: bool = False
+    # How many harnesses run at once when TEST_JOBS is unset: "auto" (one per
+    # CPU), or "1" for a simulator that takes a license per simulation, so that a
+    # regression needs only one.
+    default_test_jobs: str = "auto"
 
     def configure(self, cfg: RunConfig) -> SimArgs:
         """Default build args: hand each source filelist to the tool with ``-f``.
@@ -517,6 +521,7 @@ class QuestaProfile(SimulatorProfile):
     supports_coverage = True
     supports_gui = True
     forces_ansi_on_tty = True
+    default_test_jobs = "1"
 
     @override
     def configure(self, cfg: RunConfig) -> SimArgs:
@@ -605,6 +610,7 @@ class VcsProfile(SimulatorProfile):
     name = "vcs"
     wave_filename = "dump.fsdb"
     supports_coverage = True
+    default_test_jobs = "1"
 
     @override
     def configure(self, cfg: RunConfig) -> SimArgs:
