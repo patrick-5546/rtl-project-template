@@ -1,4 +1,4 @@
 {
   "flags": "+define+ABV --timescale 1ns/1ps",
-  "index": [{"dirs": ["rtl"]}]
+  "index": [{"dirs": ["rtl", "abv"]}]
 }

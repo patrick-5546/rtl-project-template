@@ -113,19 +113,20 @@ definition, references, rename and hovers, but only from the files that are
 open: where the editor lists each server's answers, turn Verible's off so that
 each shows once.
 
-`.slang/server.json`, verified with slang-server 0.3.1, indexes `rtl/`: add any
-other directory of SystemVerilog to its `index`. Its flags define `ABV` and set
-the timescale as `make lint-sv-slang` does, and a flow test keeps them equal, so
-slang-server analyzes `top_abv.sv` inside `top`, which includes it, rather than
-reporting its assertions as errors. It does not load `rtl/sources.vf`, whose
-paths start with `${PROJECT_ROOT}`, which only the Makefile and the flow set:
-slang-server finds each module through its index. Personal settings go in
+`.slang/server.json`, verified with slang-server 0.3.1, indexes `rtl/` and
+`abv/`: add any other directory of SystemVerilog to its `index`. Its flags define
+`ABV`, so that slang-server analyzes the assertion checkers, which are inside
+`` `ifdef ABV ``, and set the timescale, as `make lint-sv-slang` does; a flow
+test keeps them equal. It does not load `rtl/sources.vf`, whose paths start with
+`${PROJECT_ROOT}`, which only the Makefile and the flow set: slang-server finds
+each module through its index. Personal settings go in
 `.slang/local/server.json`, which Git ignores.
 
-Open `top.sv` before `top_abv.sv`: opened first, `top_abv.sv` is analyzed
-alone, with its assertions reported as errors until you edit it, because only
-the flags define the `ABV` that guards its `` `include ``
-([slang-server#669](https://github.com/hudson-trading/slang-server/issues/669)).
+In an assertion checker, slang-server reports the module that its `bind` names
+as unknown, and finds nothing from the `bind`'s port connections, although go
+to definition on the module's name finds it: it doesn't load a `bind`'s target
+from its index
+([slang-server#675](https://github.com/hudson-trading/slang-server/issues/675)).
 
 ## Verified environment
 
