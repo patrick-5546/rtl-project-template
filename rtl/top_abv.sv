@@ -8,8 +8,11 @@
 //
 // Conventions: default clocking and default disable iff give every property
 // top's clock and reset; a property that must hold during reset overrides the
-// reset with disable iff (1'b0). Each implication assertion has a matching
-// antecedent `cover property`, so vacuous passes surface as coverage holes.
+// reset with disable iff (1'b0). A checker takes only the ports, or the bits of
+// a port, that its properties use, since Verilator's lint rejects an unused
+// input; the bind connects a part of a port by name. Each implication assertion
+// has a matching antecedent `cover property`, so vacuous passes surface as
+// coverage holes.
 
 `ifdef ABV
 
