@@ -18,6 +18,7 @@ Python package, `flow/`, that drives the tools.
 - `tests/`: the cocotb tests, launched by pytest.
   - `test_top.py`: tests for `top`.
   - `cocotb_configs.py`: named HDL parameter configurations.
+  - `seeds.py`: the seeds that each randomized test runs once with.
 - `flow/`: the build, run and view flow that the Makefile calls, with its own
   unit tests in `flow/tests/` and its README.
 - `waves/`: the waveform viewers' layouts, by DUT and configuration.

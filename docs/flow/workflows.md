@@ -69,6 +69,27 @@ bare `uv run pytest` runs every harness in every configuration.
 Keep tests deterministic and focused on behavior visible at the module's ports,
 and use current cocotb APIs: `unit="ns"`, not the deprecated `units="ns"`.
 
+Draw a test's random stimulus from `random.Random(seed)`, and run the test once
+per seed in `tests/seeds.py`:
+
+```python
+import random
+
+from tests.seeds import SEEDS
+
+
+@cocotb.test()
+@cocotb.parametrize(seed=SEEDS)
+async def random_inputs(dut: Any, seed: int) -> None:
+    rng = random.Random(seed)
+    ...
+```
+
+The `random` module itself would not reproduce a failure: cocotb seeds it from
+the clock unless `COCOTB_RANDOM_SEED` is set. cocotb reports each seed's run as
+its own test, such as `random_inputs/seed=3`, which
+`make test TEST=random_inputs/seed=3` runs again.
+
 With Verilator, a test can reach the top level's ports only. cocotb would build
 with `--public-flat-rw`, which lets tests read and write every signal but stops
 Verilator from optimizing the design, so the flow turns it off: a large design
