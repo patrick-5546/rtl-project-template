@@ -10,10 +10,11 @@ Python package, `flow/`, that drives the tools.
 
 - `rtl/`: the RTL and its filelists.
   - `top.sv`: a parameterized counter, the example design.
-  - `top_abv.sv`: a checker module, bound to `top`, with its assertions, cover
-    properties and covergroup.
   - `sources.vf`: the compilation filelist (the default `SV_SOURCES_FILE`).
   - `verilator.vlt`: Verilator's lint waivers and other settings.
+- `abv/`: the assertion checkers, which `bind` attaches to the RTL when
+  `ABV=1`.
+  - `top_abv.sv`: `top`'s assertions, cover properties and covergroup.
 - `tests/`: the cocotb tests, launched by pytest.
   - `test_top.py`: tests for `top`.
   - `cocotb_configs.py`: named HDL parameter configurations.
@@ -58,7 +59,8 @@ it yours, then delete this section:
    - a test file per top module, `tests/test_<module>.py`, with the module's
      named configurations in `tests/cocotb_configs.py`;
    - a specification per module in `docs/design/`, linked from this README;
-   - the waveform layouts in `waves/`, which are optional.
+   - the assertion checkers in `abv/`, listed in `rtl/sources.vf`, and the
+     waveform layouts in `waves/`, which are optional.
 3. Run `make doctor`, `make lint`, `make test` and `make coverage`, then push:
    CI runs the same checks.
 

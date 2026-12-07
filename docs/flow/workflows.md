@@ -108,19 +108,75 @@ exports the configuration as `COCOTB_CONFIG` and each parameter as
 
 ## Assertions
 
-A module's assertions on its ports go in a checker module, as `top`'s SVA
-assertions, cover properties and covergroup go in `top_abv`, in
-`rtl/top_abv.sv`. A `bind` at the end of that file instantiates the checker in
-every instance of the module. The whole file is inside `` `ifdef ABV ``:
-`ABV=1` enables the checker, and `make coverage` does unless given `ABV=0`. List
-the file in `rtl/sources.vf`, and follow the conventions in its header. The
-module's RTL does not refer to the checker, which sees only the ports and
-parameters that the bind connects, so it checks any implementation of the
-module's specification.
+Assertions on a module's ports check its specification, which any
+implementation must meet, so they go in a checker module of their own, with the
+module's cover properties and covergroups: `<module>_abv` in
+`abv/<module>_abv.sv`, which `rtl/sources.vf` lists. The file ends with a `bind`
+that instantiates the checker in every instance of the module, and all of it is
+inside `` `ifdef ABV ``: `ABV=1` enables the checkers, and `make coverage` does
+unless given `ABV=0`. The module's RTL does not refer to its checker, which sees
+only the ports and parameters that the bind connects:
 
-An assertion on a module's internal signals depends on its implementation, so
-it goes in the module's RTL, inside `` `ifdef ABV ``. Both kinds run with
-`ABV=1`, and their cover properties count in the same coverage.
+```systemverilog
+`ifdef ABV
+
+module source_abv #(
+    parameter int unsigned WIDTH = 8
+) (
+    input logic clk_i,
+    input logic rst_ni,
+    input logic ready_i,
+    input logic valid_i,
+    input logic [WIDTH-1:0] data_i
+);
+
+  default clocking cb @(posedge clk_i);
+  endclocking
+  default disable iff (!rst_ni);
+
+  // A stalled beat holds until the sink takes it.
+  stall_holds_beat_a :
+  assert property (valid_i && !ready_i |=> valid_i && $stable(data_i))
+  else $fatal(1, "the beat changed while the sink stalled");
+
+  stall_c :
+  cover property (valid_i && !ready_i);
+
+endmodule
+
+bind source source_abv #(
+    .WIDTH(WIDTH)
+) i_source_abv (
+    .valid_i(valid_o),
+    .data_i (data_o),
+    .*
+);
+
+`endif
+```
+
+A checker:
+
+- is a module, not SystemVerilog's `checker`, which Verible cannot parse
+  ([verible#2536](https://github.com/chipsalliance/verible/issues/2536));
+- takes only the ports, or the bits of a port, that its properties use, since
+  Verilator's lint rejects an unused input;
+- names each input after the port that it connects to, with an input's `_i`
+  suffix, and its instance with an `i_` prefix, as slang-tidy requires; the bind
+  connects by name each input whose name differs from its port's, or that takes
+  part of a port, and the rest with `.*`;
+- gives every property the module's clock and reset with `default clocking` and
+  `default disable iff`, and overrides the reset with `disable iff (1'b0)` in a
+  property that must hold during reset;
+- covers each implication's antecedent, so that a vacuous pass shows as a
+  coverage hole: Verilator, unlike Questa and VCS, records no pass, fail or
+  vacuous counts for assertions
+  ([verilator#9202](https://github.com/verilator/verilator/issues/9202)).
+
+Assertions on a module's internal signals check its implementation, so they go
+in its RTL, inside `` `ifdef ABV ``. `rtl/verilator.vlt` keeps the checkers' own
+logic out of the code coverage, while their cover properties and covergroups
+count, as the RTL's do.
 
 ## Coverage
 

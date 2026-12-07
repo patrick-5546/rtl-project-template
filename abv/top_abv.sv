@@ -1,18 +1,8 @@
-// top_abv: assertion-based verification for top.sv: a checker module that the
-// bind at the end of this file instantiates in every top, as i_top_abv. The
-// whole file is inside `ifdef ABV, so a build without ABV has no checker. The
-// checker sees only what the bind connects, top's ports and parameters, so it
-// checks any implementation of docs/design/top.md. Each input takes the name of
-// the port that it connects to, with an input's _i suffix, which slang-tidy
-// requires.
-//
-// Conventions: default clocking and default disable iff give every property
-// top's clock and reset; a property that must hold during reset overrides the
-// reset with disable iff (1'b0). A checker takes only the ports, or the bits of
-// a port, that its properties use, since Verilator's lint rejects an unused
-// input; the bind connects a part of a port by name. Each implication assertion
-// has a matching antecedent `cover property`, so vacuous passes surface as
-// coverage holes.
+// top_abv: assertion-based verification for top.sv: a checker module, with its
+// assertions, cover properties and covergroup, that the bind at the end of this
+// file instantiates in every top, as i_top_abv. It checks any implementation of
+// docs/design/top.md, and follows the conventions in "Assertions" in
+// docs/flow/workflows.md.
 
 `ifdef ABV
 
