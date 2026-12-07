@@ -24,11 +24,9 @@ def config(
 ) -> RunConfig:
     return RunConfig(
         hdl_coverage=coverage,
-        gui=False,
         waves=waves,
         coverage_dat=tmp_path / "coverage.dat",
         wave_path=tmp_path / "wave",
-        questa_do=tmp_path / "top.do",
         questa_args=[],
         cm_hier=cm_hier,
         build_dir=tmp_path,
@@ -133,6 +131,15 @@ def test_questa_preserves_filelist_macros_and_timescale(tmp_path: Path) -> None:
     assert args.build_args[2:5] == ["-mfcu", "-timescale", "1ns/1ps"]
     assert "-voptargs=+acc" in args.test_args
     assert "-coverage" in args.test_args
+
+
+@pytest.mark.parametrize("coverage", [True, False])
+def test_questa_saves_coverage_on_exit_only_when_collecting_it(
+    tmp_path: Path, coverage: bool
+) -> None:
+    args = QuestaProfile().configure(config(tmp_path, coverage=coverage))
+    expected = [f"coverage save -onexit {tmp_path / 'coverage.dat'}"] if coverage else None
+    assert args.pre_cmd == expected
 
 
 def test_vcs_coverage_filters_constants_and_honors_cm_hier(tmp_path: Path) -> None:
