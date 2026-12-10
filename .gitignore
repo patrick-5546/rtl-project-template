@@ -6,6 +6,9 @@ __pycache__/
 build/
 transcript
 
+# slang-server's personal settings and generated build files
+.slang/local/
+
 # Verdi/VCS transients written to the invocation directory
 verdiLog/
 vdCovLog/

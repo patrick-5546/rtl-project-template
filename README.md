@@ -26,8 +26,8 @@ Python package, `flow/`, that drives the tools.
   specifications, and `flow/` the flow's guides.
 - `Makefile`, `pyproject.toml` (uv-managed Python dependencies and tool
   settings), `mise.toml` and `mise.lock` (the tools that mise installs),
-  `.slang-tidy` (slang-tidy's checks), and `AGENTS.md` (instructions for coding
-  agents).
+  `.slang-tidy` (slang-tidy's checks), `.slang/server.json` (the slang language
+  server's settings), and `AGENTS.md` (instructions for coding agents).
 
 Generated artifacts are ignored by Git and stay under `build/`.
 
@@ -76,7 +76,8 @@ The flow:
 - [Workflows](docs/flow/workflows.md): running tests, adding RTL and tests,
   named configurations, assertions, coverage and waveforms.
 - [Tools](docs/flow/tools.md): installing the simulators, linters and
-  viewers, how they compare, and the versions this template was verified with.
+  viewers, how they compare, the language servers for editors, and the versions
+  this template was verified with.
 - [Development](docs/flow/development.md): conventions, linting, CI and
   updating dependencies.
 - [flow/README.md](flow/README.md): how the flow package works, its tests, and
