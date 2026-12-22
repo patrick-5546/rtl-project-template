@@ -3,7 +3,7 @@
 Each simulator has one waveform viewer. A profile declares the simulator whose
 wave format it reads (``wave_sim``) and how to open an existing waveform
 (:meth:`ViewerProfile.open_waves`), with the layout that
-:func:`flow.runner.waveform_layout` finds for the DUT's configuration.
+:func:`flow.common.waveform_layout` finds for the DUT's configuration.
 
 Add or replace a simulator's viewer by subclassing :class:`ViewerProfile`,
 setting ``wave_sim``, and registering an instance in :data:`VIEWERS`, which is
@@ -14,7 +14,7 @@ import shlex
 from pathlib import Path
 from typing import override
 
-from flow.runner import (
+from flow.common import (
     env_flag,
     env_str,
     make_target_command,

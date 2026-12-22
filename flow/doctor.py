@@ -27,7 +27,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from flow.runner import PROJECT_DIR
+from flow.common import PROJECT_DIR
 from flow.simulators import VerilatorProfile, homebrew_lz4
 
 MISE_CONFIG = PROJECT_DIR / "mise.toml"

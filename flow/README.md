@@ -7,7 +7,9 @@ simulator's coverage reports and each viewer's waveform commands.
 ## Modules
 
 - `runner.py`: `build_and_test()`, which builds the RTL and runs the cocotb
-  tests through cocotb's Python runner, plus the shared defaults and helpers.
+  tests through cocotb's Python runner.
+- `common.py`: the defaults and helpers that the other modules share. It imports
+  none of them, so that each can import it.
 - `build_inputs.py`: the files that a build reads, followed through the
   filelists and the files they include, so that `REBUILD=0` rebuilds when
   they change.
