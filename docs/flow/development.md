@@ -107,4 +107,5 @@ A cocotb update can raise the Verilator version that cocotb needs:
 `VerilatorProfile.minimum_version` in `flow/simulators.py`, is at least that.
 
 Workarounds for upstream bugs are commented where they live, with their issue
-and when to remove them; `git grep issues/` lists them.
+and when to remove them. When you update a tool, including in a Dependabot pull
+request, check its entries in `git grep issues/`.
