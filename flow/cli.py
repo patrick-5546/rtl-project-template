@@ -15,13 +15,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from flow import doctor
-from flow.runner import (
+from flow.common import (
     DEFAULT_SIM,
     DEFAULT_SOURCES_FILE,
     EXECUTED_CASES_FILE_ENV,
     artifact_build_mode,
     default_build_dir,
-    default_coverage_dat,
     discover_duts,
     env_flag,
     hdl_configs,
@@ -142,10 +141,6 @@ def _single_case(dut: str | None, config: str | None) -> tuple[str, str]:
 
 def _build_dir(dut: str, simulator: str, config: str, artifact: str = "normal") -> Path:
     return default_build_dir(PROJECT_DIR, dut, simulator, config, artifact)
-
-
-def _coverage_data(profile: SimulatorProfile, build_dir: Path) -> Path:
-    return default_coverage_dat(build_dir, profile)
 
 
 def _artifact_dir(
@@ -329,7 +324,7 @@ def cmd_report_coverage(args: argparse.Namespace) -> None:
             profile.report_coverage(
                 PROJECT_DIR,
                 build_dir,
-                _coverage_data(profile, build_dir),
+                profile.coverage_data_path(build_dir),
                 dut=dut,
                 config=config,
             )
@@ -353,7 +348,7 @@ def cmd_open_coverage(args: argparse.Namespace) -> None:
     profile.open_coverage(
         PROJECT_DIR,
         build_dir,
-        _coverage_data(profile, build_dir),
+        profile.coverage_data_path(build_dir),
         dut=dut,
         config=config,
     )

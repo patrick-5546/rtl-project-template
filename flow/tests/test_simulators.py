@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 
-from flow.runner import RunConfig
 from flow.simulators import (
     TIMESCALE,
     VERILATOR_CONTROL_FILE,
     QuestaProfile,
+    RunConfig,
     VcsProfile,
     VerilatorProfile,
     add_lcov_line_totals,

@@ -17,13 +17,12 @@ import os
 import shutil
 import sys
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
 
-from flow.runner import (
+from flow.common import (
     PROJECT_DIR,
-    RunConfig,
-    SimArgs,
     env_flag,
     env_str,
     make_target_command,
@@ -183,6 +182,32 @@ def write_verilator_ports_vlt(build_dir: Path, hdl_toplevel: str) -> Path:
     if not control_file.is_file() or control_file.read_text() != contents:
         control_file.write_text(contents)
     return control_file
+
+
+@dataclass
+class RunConfig:
+    """Inputs the per-simulator profiles use to build their arguments."""
+
+    hdl_coverage: bool
+    waves: bool
+    coverage_dat: Path
+    wave_path: Path
+    questa_args: list[str]
+    cm_hier: Path | None
+    build_dir: Path
+    hdl_toplevel: str
+    sources_files: list[Path]
+
+
+@dataclass
+class SimArgs:
+    """Per-simulator arguments handed to the cocotb runner."""
+
+    build_args: list[str] = field(default_factory=list)
+    plusargs: list[str] = field(default_factory=list)
+    test_args: list[str] = field(default_factory=list)
+    pre_cmd: list[str] | None = None
+    sources: list[Path] = field(default_factory=list)
 
 
 class SimulatorProfile:
