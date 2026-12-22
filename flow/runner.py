@@ -21,9 +21,11 @@ import threading
 from collections.abc import Generator, Mapping
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
-from typing import TYPE_CHECKING, BinaryIO, TextIO, override
+from typing import BinaryIO, TextIO, override
 
 import cocotb_tools.runner as cocotb_runner
+import pytest
+from _pytest.mark.structures import ParameterSet
 from cocotb_tools.runner import get_runner
 
 from flow.build_inputs import filelist_dependencies, files_digest
@@ -45,9 +47,6 @@ from flow.common import (
     validate_config_name,
 )
 from flow.simulators import SIMULATORS, RunConfig, SimArgs, SimulatorProfile
-
-if TYPE_CHECKING:
-    from _pytest.mark.structures import ParameterSet
 
 # What each build directory's last build was made from, for REBUILD=0.
 BUILD_RECORD = "flow-build.json"
@@ -274,8 +273,6 @@ def config_params(test_module: str, project_dir: Path = PROJECT_DIR) -> list[Par
     A harness parameterizes its ``(config, parameters)`` arguments with these and
     passes both to :func:`build_and_test`; each set's id is its configuration name.
     """
-    import pytest
-
     configs = hdl_configs(project_dir, dut_from_test_module(test_module))
     return [pytest.param(name, parameters, id=name) for name, parameters in configs.items()]
 
