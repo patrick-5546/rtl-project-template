@@ -36,8 +36,7 @@ ENABLE_TY ?= 1
 ENABLE_PYREFLY ?= 1
 ENABLE_RUMDL ?= 1
 ENABLE_TYPOS ?= 1
-ENABLE_ACTIONLINT ?= 1
-ENABLE_ZIZMOR ?= 1
+ENABLE_ARBITRE ?= 1
 ENABLE_VERIBLE ?= 1
 ENABLE_VERILATOR ?= 1
 ENABLE_SLANG ?= 1
@@ -117,7 +116,7 @@ endef
 .PHONY: all clean configs coverage doctor format help lint \
 	lint-py lint-sv lint-md lint-spell lint-gha format-py format-sv format-md \
 	format-py-ruff lint-py-ruff lint-py-ty lint-py-pyrefly \
-	format-md-rumdl lint-md-rumdl lint-spell-typos lint-gha-actionlint lint-gha-zizmor \
+	format-md-rumdl lint-md-rumdl lint-spell-typos lint-gha-arbitre \
 	format-sv-verible lint-sv-verible lint-sv-verilator lint-sv-slang lint-sv-slang-tidy \
 	open-coverage open-coverage-html open-waves \
 	test test-flow-py waves
@@ -165,11 +164,10 @@ help:
 	@echo "Per-tool quality targets (<lint|format>-<lang>-<tool>):"
 	@echo "  lint-py-ruff lint-py-ty lint-py-pyrefly format-py-ruff"
 	@echo "  lint-sv-verible lint-sv-verilator lint-sv-slang lint-sv-slang-tidy  format-sv-verible"
-	@echo "  lint-md-rumdl  format-md-rumdl  lint-spell-typos  lint-gha-actionlint  lint-gha-zizmor"
+	@echo "  lint-md-rumdl  format-md-rumdl  lint-spell-typos  lint-gha-arbitre"
 	@echo ""
 	@echo "Tool enable flags (default 1; set 0 to skip a tool in lint/format):"
-	@echo "  ENABLE_RUFF ENABLE_TY ENABLE_PYREFLY ENABLE_RUMDL ENABLE_TYPOS"
-	@echo "  ENABLE_ACTIONLINT ENABLE_ZIZMOR"
+	@echo "  ENABLE_RUFF ENABLE_TY ENABLE_PYREFLY ENABLE_RUMDL ENABLE_TYPOS ENABLE_ARBITRE"
 	@echo "  ENABLE_VERIBLE ENABLE_VERILATOR ENABLE_SLANG ENABLE_SLANG_TIDY"
 	@echo ""
 	@echo "Tool executables (override as VAR=/path/to/tool; make doctor shows which it finds):"
@@ -267,14 +265,9 @@ lint-md-rumdl:
 lint-spell-typos:
 	$(UV) run typos
 
-# actionlint also runs shellcheck on the workflow's and the local action's
-# scripts. zizmor audits their security, including its online audits when
-# GH_TOKEN is set (CI passes the job's token).
-lint-gha-actionlint:
-	$(UV) run actionlint
-
-lint-gha-zizmor:
-	$(UV) run zizmor $(if $(filter undefined,$(origin GH_TOKEN)),--offline) .github
+# arbitre also runs shellcheck on the workflow's scripts.
+lint-gha-arbitre:
+	$(UV) run arbitre
 
 format-sv-verible:
 	$(VERIBLE_FORMAT) --inplace $(SV_VERIBLE_INPUTS)
@@ -362,11 +355,8 @@ LINT_SPELL_TARGETS += lint-spell-typos
 endif
 
 LINT_GHA_TARGETS :=
-ifeq ($(ENABLE_ACTIONLINT),1)
-LINT_GHA_TARGETS += lint-gha-actionlint
-endif
-ifeq ($(ENABLE_ZIZMOR),1)
-LINT_GHA_TARGETS += lint-gha-zizmor
+ifeq ($(ENABLE_ARBITRE),1)
+LINT_GHA_TARGETS += lint-gha-arbitre
 endif
 
 LINT_SV_TARGETS :=
