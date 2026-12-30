@@ -16,9 +16,6 @@ concurrency:
 env:
   # Fail instead of updating uv.lock, including in the uv runs that make starts.
   UV_LOCKED: "1"
-  # The pinned version of mise, which installs the tools that mise.lock pins
-  # (docs/flow/development.md).
-  MISE_VERSION: 2026.11.1
 
 jobs:
   lint:
@@ -32,13 +29,14 @@ jobs:
       # These checks need only uv and GNU Make of the tools that mise.lock pins.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: ${{ env.MISE_VERSION }}
+          minimum_release_age: 7d
           install_args: uv make
       - name: Install the locked Python packages
         run: uv sync
       - name: Lint
         env:
-          # zizmor's online audits check the pinned actions against GitHub.
+          # arbitre's online checks look up the pinned actions on GitHub.
+          ARBITRE_ONLINE: "1"
           GH_TOKEN: ${{ github.token }}
         run: make lint-py lint-md lint-spell lint-gha
 
@@ -53,7 +51,7 @@ jobs:
       # Installs the tools that mise.lock pins: Verible, and OSS CAD Suite's Verilator and slang.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: ${{ env.MISE_VERSION }}
+          minimum_release_age: 7d
       - name: Install the locked Python packages
         run: uv sync
       - run: make lint-sv
@@ -69,7 +67,7 @@ jobs:
       # The flow's tests mock the EDA tools, so they need only uv and GNU Make.
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: ${{ env.MISE_VERSION }}
+          minimum_release_age: 7d
           install_args: uv make
       - name: Install the locked Python packages
         run: uv sync
@@ -103,7 +101,7 @@ jobs:
           sudo apt-get install -y libcapture-tiny-perl libdatetime-perl libdevel-stacktrace-perl libtimedate-perl
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: ${{ env.MISE_VERSION }}
+          minimum_release_age: 7d
       - name: Install the locked Python packages
         run: uv sync
       - name: Run make ${{ matrix.target }} for every DUT
@@ -165,7 +163,7 @@ jobs:
           echo "$RUNNER_TEMP/macos-perl" >> "$GITHUB_PATH"
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: ${{ env.MISE_VERSION }}
+          minimum_release_age: 7d
       - name: Install the locked Python packages
         run: uv sync
       # One run covers what differs on macOS: Apple's compiler, Homebrew's lz4, and LCOV.

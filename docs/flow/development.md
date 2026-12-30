@@ -22,7 +22,7 @@ CI, and updating dependencies.
 - `sv`: Verible, Verilator, slang and slang-tidy;
 - `md`: rumdl;
 - `spell`: typos;
-- `gha`: actionlint, with shellcheck on the workflow's scripts, and zizmor.
+- `gha`: arbitre, with shellcheck on the workflow's scripts.
 
 Each language also runs alone as `lint-<lang>` or `format-<lang>`, and each tool
 as `<lint|format>-<lang>-<tool>` (e.g. `make lint-sv-slang`). `ENABLE_<TOOL>=0`
@@ -51,7 +51,7 @@ another build of its tool (e.g. `make lint-sv VERILATOR=/opt/verilator/bin/veril
   12.1 release rejects comments there, so the reasons are here.
 - List the project's own words that typos flags in `[tool.typos]` in
   `pyproject.toml`.
-- zizmor also runs its online audits when `GH_TOKEN` is set.
+- arbitre also runs its online checks when `ARBITRE_ONLINE=1` is set.
 
 ## Continuous integration
 
@@ -90,8 +90,8 @@ for it.
 Dependabot does not update the other tools, which `mise.toml` and `mise.lock`
 pin: `mise outdated --bump --no-global` lists their newer releases, and
 `mise upgrade --bump --no-global` upgrades them in both files, or only the tools
-that you name. After editing `mise.toml` by hand, run `mise lock`. The `env` of
-`.github/workflows/ci.yml` pins mise.
+that you name. After editing `mise.toml` by hand, run `mise lock`. CI installs
+the newest mise that is at least a week old.
 
 After taking a newer OSS CAD Suite, update the
 [verified environment](tools.md#verified-environment) with its date and the
