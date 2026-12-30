@@ -90,8 +90,8 @@ for it.
 Dependabot does not update the other tools, which `mise.toml` and `mise.lock`
 pin: `mise outdated --bump --no-global` lists their newer releases, and
 `mise upgrade --bump --no-global` upgrades them in both files, or only the tools
-that you name. After editing `mise.toml` by hand, run `mise lock`. The `env` of
-`.github/workflows/ci.yml` pins mise.
+that you name. After editing `mise.toml` by hand, run `mise lock`. CI installs
+the newest mise that is at least a week old.
 
 After taking a newer OSS CAD Suite, update the
 [verified environment](tools.md#verified-environment) with its date and the
