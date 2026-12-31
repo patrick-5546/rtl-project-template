@@ -28,7 +28,8 @@ Each language also runs alone as `lint-<lang>` or `format-<lang>`, and each tool
 as `<lint|format>-<lang>-<tool>` (e.g. `make lint-sv-slang`). `ENABLE_<TOOL>=0`
 drops a tool from the aggregates, and an executable variable points a target at
 another build of its tool (e.g. `make lint-sv VERILATOR=/opt/verilator/bin/verilator`);
-`make help` lists both.
+`make help` lists both. In an editor, language servers run slang and Verible as
+you type: see [Editors](tools.md#editors).
 
 - Verible lints and formats every `.sv`, `.svh`, `.v` and `.vh` file that Git
   tracks, or would track since `.gitignore` does not ignore it, outside
